@@ -22,20 +22,26 @@ Issues cannot be deleted through the server.
 
 Ask for a "yes" first, showing the website and exactly what will be recorded.
 
-`track_goal` takes `name`, optional `visitorUid` and optional `metadata`.
+`track_goal` takes `name`, plus optional `visitorUid`, `sessionUid`, `timezone` and
+`metadata`.
 
 - The goal is created on first use; nothing has to be created beforehand.
 - Names are lowercase letters, digits, underscores and hyphens, max 64 characters
   (`newsletter_signup`, `add-to-cart`).
 - `visitorUid` is the `_fs_vid` cookie value of a visitor the tracking script has seen.
   Omit it for an anonymous completion.
+- `sessionUid` is the `_fs_sid` cookie value. It ties the completion to that session;
+  without it a server-side call uses the visitor's latest active session.
+- `timezone` is the visitor's IANA timezone (`Europe/Berlin`). It helps place the visitor
+  in a country when the call comes from a server or proxy.
 - `metadata` holds up to 10 string key-value pairs; more fails with a 400.
 - Each call appends one completion. Calling it twice counts the goal twice.
 - The completion is written asynchronously and shows up in `get_goals` shortly after.
 
 `track_payment` takes `amount` (major units, 29.99), `currency` (`USD`, `EUR`) and
-`transactionId`, plus optional `visitorUid`, `sessionUid`, `email`, `name`, `customerId`,
-`isRenewal`, `isRefund` and `timestamp` (ISO 8601, for backfilling; defaults to now).
+`transactionId`, plus optional `visitorUid`, `sessionUid`, `timezone`, `email`, `name`,
+`customerId`, `isRenewal`, `isRefund`, `timestamp` (ISO 8601, for backfilling; defaults to
+now), `customerIp` and `customerUserAgent`.
 
 - Skip it when the site's payment provider (Stripe, LemonSqueezy, Polar and others) is
   already connected, or the revenue is counted twice.
@@ -44,6 +50,10 @@ Ask for a "yes" first, showing the website and exactly what will be recorded.
   0. `isRenewal: true` counts the revenue without recording that goal.
 - Attribution looks up a known visitor by `visitorUid`, `customerId` or `email`. With no
   match the revenue is kept but its source shows as Unknown.
+- `customerIp` and `customerUserAgent` (max 1024 characters) are the buyer's IP and
+  User-Agent at checkout, for a server-side call that cannot match the payment to a
+  visitor. Flowsery keeps only the country, browser, OS and device it resolves from them.
+  Send them only when the user supplied them.
 - To record a refund that already happened, call it with `isRefund: true`, the original
   `transactionId` and the refunded `amount`. That updates the existing payment instead of
   adding a row. Do not delete the payment.

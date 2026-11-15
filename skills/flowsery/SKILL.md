@@ -11,7 +11,7 @@ description: >
   now, what broke this week, why signups dropped, or wants to record a goal or payment or mark an
   issue fixed. Trigger it even for short asks like "traffic this week?", "top pages", "is
   checkout broken?", "how did the launch do" or "where do paying customers come from".
-last-updated: 2026-09-27
+last-updated: 2026-11-16
 ---
 
 # Flowsery
@@ -46,6 +46,9 @@ The server uses OAuth. There is no API key to set up, and you never handle one.
 - If the flowsery tools are missing, or a call returns 401, "Authentication required" or
   "Access token has expired", tell the user to run `/mcp`, pick `flowsery` and sign in with
   the email they use on Flowsery. Then retry the original request.
+- A 401 with `oauth_account_not_found` means the email they signed in with has no
+  Flowsery account; the message names that email. Tell them to sign in again with the
+  email they use on Flowsery, or create an account with this one first.
 - A 403 with `permission_denied` means their workspace role cannot use Flowsery. Editor and
   Admin can; Contributor and Viewer cannot. A workspace admin has to change the role.
 - A 403 with `subscription_required` means the workspace plan no longer includes API
