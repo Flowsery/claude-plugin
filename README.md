@@ -1,20 +1,19 @@
-# Flowsery plugin for Claude Code and Hermes Agent
+# Flowsery plugin for Claude Code
 
-Ask Flowsery, the privacy-first, cookie-free web analytics, about live visitors, traffic breakdowns, goals, revenue, visitor journeys and the bugs its AI found in session recordings, from Claude Code or Hermes Agent.
+Ask Flowsery, the privacy-first, cookie-free web analytics, about live visitors, traffic breakdowns, goals, revenue, visitor journeys and the bugs its AI found in session recordings, from Claude Code.
 
 ## What this repo is
 
-This repo is the Flowsery plugin for Claude Code and Hermes Agent, and nothing else. Both read the same package: `.claude-plugin/plugin.json`, `.mcp.json` and `.claude-plugin/marketplace.json` for Claude Code, `plugin.json` and `mcp.json` for Hermes, and one skill in [`skills/flowsery/`](./skills/flowsery). The plugin connects to the hosted MCP server at `https://mcp.flowsery.com/mcp`, signs in with OAuth and never asks for an API key. Its skill only calls MCP tools and ships no script, because the Claude plugin directory and the Hermes catalog both review for that.
+This repo is the Flowsery plugin for Claude Code, and nothing else: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.mcp.json` and one skill in [`skills/flowsery/`](./skills/flowsery). The plugin connects to the hosted MCP server at `https://mcp.flowsery.com/mcp` and signs in with OAuth. Its skill only calls MCP tools and ships no script.
 
-Everything else lives in [Flowsery/agent](https://github.com/Flowsery/agent): the agent skill for `npx skills add` (a CLI script with an API key), the source of the MCP server, and the Gemini CLI extension.
+The Hermes Agent plugin lives in [Flowsery/hermes-plugin](https://github.com/Flowsery/hermes-plugin). Other clients, the source of the MCP server and the Gemini CLI extension live in [Flowsery/agent](https://github.com/Flowsery/agent).
 
 | You use | Install | Sign-in |
 | --- | --- | --- |
 | Claude Code | `/plugin install flowsery --marketplace Flowsery/claude-plugin` | OAuth |
-| Hermes Agent | `hermes plugins install flowsery` | OAuth |
 | Gemini CLI | `gemini extensions install https://github.com/Flowsery/agent` | OAuth |
-| Claude Desktop, Cursor, ChatGPT or any MCP client | Add `https://mcp.flowsery.com/mcp` as a remote server | OAuth, or an API key header |
-| Cursor, Codex, Windsurf, Claude Code or any agent with skills | `npx skills add Flowsery/agent` | API key |
+| Hermes Agent | `hermes plugins install flowsery`, from [Flowsery/hermes-plugin](https://github.com/Flowsery/hermes-plugin) | OAuth |
+| Claude Desktop, Cursor, ChatGPT or any MCP client | Add `https://mcp.flowsery.com/mcp` as a remote server | See [Flowsery/agent](https://github.com/Flowsery/agent#setup-by-client) |
 
 ## Install in Claude Code
 
@@ -34,47 +33,7 @@ On Claude Code older than 2.1.275, add the marketplace first:
 1. Create an account at [flowsery.com](https://flowsery.com), add your website and install the tracking snippet.
 2. In Claude Code, run `/mcp`, pick `flowsery` and sign in with the email you use on Flowsery.
 
-The plugin talks to Flowsery only through its MCP server at `mcp.flowsery.com`, signed in with OAuth. It never asks for an API key and reads nothing from your environment or config files.
-
-## Install in Hermes Agent
-
-You need Hermes Agent 0.21.6 or newer and Node.js 20.18.1 or newer with `npx` on your `PATH`.
-
-From the Hermes plugin catalog:
-
-```bash
-hermes plugins install flowsery
-hermes plugins enable flowsery
-```
-
-Or straight from GitHub:
-
-```bash
-hermes plugins install Flowsery/claude-plugin --no-enable
-hermes plugins enable flowsery
-```
-
-Start a new session. The first time the server starts, your browser opens the Flowsery sign-in page. Sign in with the email you use on Flowsery and approve. The token is kept and refreshed, so you sign in once. If the tools don't show up after you sign in, run `/reload-mcp`.
-
-The Hermes package is `plugin.json`, `mcp.json` and the skill in `skills/flowsery/`. It ships no code of its own. Before you install, know that:
-
-- `mcp.json` runs the pinned `mcp-remote@0.1.49` through `npx`, which downloads it from npm on first use. It opens a local callback port for the sign-in and stores the OAuth tokens in `~/.mcp-auth`.
-- Every tool call goes to `mcp.flowsery.com` and acts on your Flowsery account, with your own role in each workspace. The server decides the tool set at runtime, so the pinned commit doesn't cover it.
-- `plugin.json` marks the server `untrusted`. Hermes asks before every tool the server doesn't mark read-only (tracking or deleting goals and payments, and changing an issue's status), and refuses those tools in cron and other unattended runs.
-- `track_goal` records an event in your analytics, and `delete_goals` removes goal events for good.
-- The package sends no telemetry.
-
-On a server or another machine without a browser, skip the plugin and add the server to `~/.hermes/config.yaml` with an API key from [flowsery.com/api-tokens](https://flowsery.com/api-tokens):
-
-```yaml
-mcp_servers:
-  flowsery:
-    url: "https://mcp.flowsery.com/mcp"
-    headers:
-      Authorization: "Bearer ${FLOWSERY_API_KEY}"
-```
-
-Put `FLOWSERY_API_KEY=...` in `~/.hermes/.env`. The key works like a password for your Flowsery account, so don't paste it into a chat.
+The plugin talks to Flowsery only through its MCP server at `mcp.flowsery.com`, signed in with OAuth in Claude Code.
 
 ## Example prompts
 
@@ -147,14 +106,14 @@ Put `FLOWSERY_API_KEY=...` in `~/.hermes/.env`. The key works like a password fo
 ## Roles, permissions and safety
 
 - Every call runs with the signed-in member's role in the workspace. Reads need `workspace.read`; tracking or deleting goals and payments and changing an issue's status need `flowsery.write`, which Admin and Editor hold.
-- Read-only tools carry `readOnlyHint`. Only `track_goal`, `delete_goals`, `track_payment`, `delete_payments` and `update_issue_status` change anything, so clients that confirm writes ask before those five. Payment tools change analytics records only; they never charge, refund or touch a payment provider.
+- Read-only tools carry `readOnlyHint`. Only `track_goal`, `delete_goals`, `track_payment`, `delete_payments` and `update_issue_status` change anything, so Claude Code asks before those five. Payment tools change analytics records only; they never charge, refund or touch a payment provider.
 - Visitor tools return the analytics of your own websites. `get_realtime_map` rounds coordinates to 0.1 degrees, and no tool returns IP addresses or billing details.
-- A website key (`flow_`) reaches one website; a workspace token (`flow_ws_`) or an OAuth sign-in reaches every website in the workspace.
+- The OAuth sign-in reaches every website in the workspace.
 
 ## FAQ
 
-**Do I need an API key?**
-No. Point your client at `https://mcp.flowsery.com/mcp` and sign in with the email you use on Flowsery. Keys are for headless agents and clients without OAuth.
+**How do I sign in?**
+Run `/mcp` in Claude Code, pick `flowsery` and sign in with the email you use on Flowsery. Claude Code keeps the sign-in, so you do it once.
 
 **Does the agent see personal data?**
 It sees what your Flowsery dashboard shows for your own websites: approximate location, device, source and activity. No IP addresses, and live map coordinates are rounded.
@@ -165,13 +124,14 @@ Five tools write: `track_goal`, `delete_goals`, `track_payment`, `delete_payment
 **Does it work with several websites?**
 Yes. Call `list_websites` and pass a `websiteId` or `domain` to the report tools.
 
-**Can I use Flowsery outside Claude Code and Hermes?**
-Yes. Claude Desktop, ChatGPT, Cursor, Windsurf, VS Code, Codex and Gemini CLI connect to the same server at `https://mcp.flowsery.com/mcp`. The setup for each is in [Flowsery/agent](https://github.com/Flowsery/agent#setup-by-client).
+**Can I use Flowsery outside Claude Code?**
+Yes. Hermes Agent installs [Flowsery/hermes-plugin](https://github.com/Flowsery/hermes-plugin). Claude Desktop, ChatGPT, Cursor, Windsurf, VS Code, Codex and Gemini CLI connect to the same server at `https://mcp.flowsery.com/mcp`. The setup for each is in [Flowsery/agent](https://github.com/Flowsery/agent#setup-by-client).
 
 ## Links
 
 - Product: [flowsery.com](https://flowsery.com)
 - AI agents: [flowsery.com/features/agents](https://flowsery.com/features/agents)
+- Hermes Agent plugin: [Flowsery/hermes-plugin](https://github.com/Flowsery/hermes-plugin)
 - Skill, MCP server and Gemini extension: [Flowsery/agent](https://github.com/Flowsery/agent)
 - Privacy policy: [flowsery.com/privacy](https://flowsery.com/privacy)
 
