@@ -50,11 +50,11 @@ The plugin talks to Flowsery only through its MCP server at `mcp.flowsery.com`, 
 
 28 tools. Every report takes a date range, a timezone and filters on country, region, city, device, browser, OS, page, hostname, referrer, channel and UTM parameters.
 
-### Workspaces and websites
+### Accounts and websites
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
-| `list_workspaces` | List the workspaces the sign-in can act in; pass an id as `workspaceId` to any other tool | No |
+| `list_workspaces` | List the accounts the sign-in can act in; pass an account's id as `workspaceId` to any other tool | No |
 | `list_websites` | List the websites the token can read, with domain, timezone, currency and KPI goal. Call it first | No |
 | `get_metadata` | One website's settings: domain, timezone, currency, KPI goal, logo and colors | No |
 
@@ -105,10 +105,10 @@ The plugin talks to Flowsery only through its MCP server at `mcp.flowsery.com`, 
 
 ## Roles, permissions and safety
 
-- Every call runs with the signed-in member's role in the workspace. Reads need `workspace.read`; tracking or deleting goals and payments and changing an issue's status need `flowsery.write`, which Admin and Editor hold.
+- Every call runs with the signed-in member's role in the account. Reads need `workspace.read`; tracking or deleting goals and payments and changing an issue's status need `flowsery.write`, which Admin and Editor hold.
 - Read-only tools carry `readOnlyHint`. Only `track_goal`, `delete_goals`, `track_payment`, `delete_payments` and `update_issue_status` change anything, so Claude Code asks before those five. Payment tools change analytics records only; they never charge, refund or touch a payment provider.
 - Visitor tools return the analytics of your own websites. `get_realtime_map` rounds coordinates to 0.1 degrees, and no tool returns IP addresses or billing details.
-- The OAuth sign-in reaches every website in the workspace.
+- The OAuth sign-in reaches every website in every account you belong to.
 
 ## FAQ
 
@@ -122,7 +122,7 @@ It sees what your Flowsery dashboard shows for your own websites: approximate lo
 Five tools write: `track_goal`, `delete_goals`, `track_payment`, `delete_payments` and `update_issue_status`. Everything else is read-only.
 
 **Does it work with several websites?**
-Yes. Call `list_websites` and pass a `websiteId` or `domain` to the report tools.
+Yes. Call `list_websites` and pass a `websiteId` or `domain` to the report tools. If the website is in an account that is not your default one, pass that account's `workspaceId` too.
 
 **Can I use Flowsery outside Claude Code?**
 Yes. Hermes Agent installs [Flowsery/hermes-plugin](https://github.com/Flowsery/hermes-plugin). Claude Desktop, ChatGPT, Cursor, Windsurf, VS Code, Codex and Gemini CLI connect to the same server at `https://mcp.flowsery.com/mcp`. The setup for each is in [Flowsery/agent](https://github.com/Flowsery/agent#setup-by-client).
